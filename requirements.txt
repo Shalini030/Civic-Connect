@@ -1,0 +1,11 @@
+flask
+flask-cors
+psycopg2-binary
+werkzeug
+pandas
+scikit-learn
+numpy
+matplotlib
+seaborn
+nltk
+joblib

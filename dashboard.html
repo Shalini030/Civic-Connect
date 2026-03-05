@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fix My City - Municipal Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+        }
+        .header {
+            background-color: #ffffff;
+            color: #333;
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.5em;
+            color: #0056b3;
+        }
+        .file-complaint-btn {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: background-color 0.3s ease;
+        }
+        .file-complaint-btn:hover {
+            background-color: #218838;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        .department-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+        }
+        .chart-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            padding: 25px;
+        }
+        .chart-card h2 {
+            margin-top: 0;
+            font-size: 1.2em;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <header class="header">
+        <h1>Fix My City Analytics</h1>
+        <a href="/login-register" class="file-complaint-btn">File a Complaint</a>
+    </header>
+
+    <main class="container">
+        <div class="grid">
+            <div class="chart-card">
+                <h2>Complaint Status Overview</h2>
+                <canvas id="statusChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h2>New Complaints (Last 30 Days)</h2>
+                <canvas id="trendsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h2>Department Performance</h2>
+            <div id="departmentChartsContainer" class="department-grid">
+                </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chartColors = {
+                new: 'rgba(255, 159, 64, 0.7)',  // Orange
+                in_progress: 'rgba(54, 162, 235, 0.7)', // Blue
+                resolved: 'rgba(75, 192, 192, 0.7)' // Green
+            };
+
+            // 1. Fetch and render the overall status chart (Doughnut Chart)
+            fetch('/api/analytics/summary')
+                .then(response => response.json())
+                .then(data => {
+                    const ctx = document.getElementById('statusChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: Object.keys(data),
+                            datasets: [{
+                                data: Object.values(data),
+                                backgroundColor: ['#ffc107', '#007bff', '#28a745', '#dc3545'],
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: true }
+                    });
+                });
+
+            // 2. Fetch and render the complaint trends chart (Line Chart)
+            fetch('/api/analytics/trends')
+                .then(response => response.json())
+                .then(data => {
+                    const ctx = document.getElementById('trendsChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: data.map(item => item.complaint_date),
+                            datasets: [{
+                                label: 'New Complaints',
+                                data: data.map(item => item.count),
+                                borderColor: '#0056b3',
+                                backgroundColor: 'rgba(0, 86, 179, 0.1)',
+                                fill: true,
+                                tension: 0.2
+                            }]
+                        },
+                        options: { scales: { y: { beginAtZero: true } } }
+                    });
+                });
+
+            // 3. Fetch and dynamically create all department charts (Bar Charts)
+            fetch('/api/analytics/department-statuses')
+                .then(response => response.json())
+                .then(departmentsData => {
+                    const container = document.getElementById('departmentChartsContainer');
+                    
+                    for (const deptName in departmentsData) {
+                        const stats = departmentsData[deptName];
+                        
+                        // Create a container and a canvas for each chart
+                        const chartWrapper = document.createElement('div');
+                        const canvas = document.createElement('canvas');
+                        const title = document.createElement('h3');
+                        title.textContent = deptName;
+                        title.style.textAlign = 'center';
+                        title.style.marginBottom = '15px';
+                        title.style.fontWeight = '500';
+
+                        chartWrapper.appendChild(title);
+                        chartWrapper.appendChild(canvas);
+                        container.appendChild(chartWrapper);
+                        
+                        // Render the bar chart
+                        new Chart(canvas.getContext('2d'), {
+                            type: 'bar',
+                            data: {
+                                labels: ['New', 'In Progress', 'Resolved'],
+                                datasets: [{
+                                    label: 'Complaint Count',
+                                    data: [stats.new, stats.in_progress, stats.resolved],
+                                    backgroundColor: [chartColors.new, chartColors.in_progress, chartColors.resolved]
+                                }]
+                            },
+                            options: {
+                                indexAxis: 'y', // Makes bars horizontal for better readability
+                                responsive: true,
+                                plugins: {
+                                    legend: { display: false }
+                                },
+                                scales: { x: { beginAtZero: true } }
+                            }
+                        });
+                    }
+                });
+        });
+    </script>
+</body>
+</html>

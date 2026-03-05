@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CivicConnect - Smart City Complaints</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        /* WHITE THEME COLOR PALETTE */
+        :root {
+            --primary-blue: #007AFF;
+            --secondary-blue: #5AC8FA;
+            --success-green: #28a745;
+            --warning-orange: #fd7e14;
+            --error-red: #dc3545;
+            --bg-primary: #F8F9FA;      /* Main background */
+            --bg-secondary: #FFFFFF;    /* Card background */
+            --bg-tertiary: #E9ECEF;     /* Pills, inputs background */
+            --text-primary: #212529;    /* Main text color */
+            --text-secondary: #6C757D;  /* Muted text color */
+            --border-color: #DEE2E6;    /* Border color */
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --glow: 0 0 12px rgba(0, 122, 255, 0.2);
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background-color: var(--bg-primary);
+            color: var(--text-primary); 
+            overflow-x: hidden; 
+            min-height: 100vh;
+        }
+
+        .header { 
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px; 
+            margin-bottom: 30px; 
+            box-shadow: var(--shadow);
+        }
+        .header h1 { 
+            font-size: 2.5rem; 
+            text-align: center; 
+            background: linear-gradient(135deg, var(--primary-blue), #0056b3); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            margin-bottom: 8px; 
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .nav-pills { 
+            display: flex; 
+            gap: 12px; 
+            margin-bottom: 40px; 
+            padding: 8px; 
+            background: var(--bg-tertiary);
+            border-radius: 50px; 
+            border: 1px solid var(--border-color);
+            width: fit-content; 
+            margin-left: auto; 
+            margin-right: auto; 
+        }
+        .nav-pill { 
+            padding: 12px 24px; 
+            border-radius: 50px; 
+            background: transparent; 
+            border: none; 
+            color: var(--text-secondary); 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            font-weight: 500; 
+        }
+        .nav-pill.active { 
+            background: var(--primary-blue); 
+            color: white; 
+            box-shadow: var(--glow); 
+        }
+        .capsule-card { 
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 32px; 
+            padding: 32px; 
+            margin-bottom: 24px; 
+            box-shadow: var(--shadow);
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 600; }
+        .form-input, .form-select, .form-textarea { 
+            width: 100%; 
+            padding: 16px 20px; 
+            border-radius: 12px; 
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary); 
+            font-size: 1rem; 
+        }
+        .form-textarea { border-radius: 20px; resize: vertical; min-height: 120px; }
+        .form-input:focus, .form-textarea:focus { 
+            outline: none; 
+            border-color: var(--primary-blue); 
+            box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.1); 
+        }
+        .btn { 
+            padding: 16px 32px; 
+            border-radius: 50px; 
+            border: none; 
+            font-size: 1rem; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+        }
+        .btn-primary { 
+            background: linear-gradient(135deg, var(--primary-blue), #0056b3);
+            color: white; 
+            box-shadow: var(--glow); 
+        }
+        .btn-secondary { 
+            background: var(--bg-tertiary);
+            color: var(--text-primary); 
+            border: 1px solid var(--border-color);
+        }
+        .status-pill { 
+            display: inline-block; 
+            padding: 6px 16px; 
+            border-radius: 50px; 
+            font-size: 0.85rem; 
+            font-weight: 600; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+        }
+        .status-new { background-color: #fff3cd; color: #664d03; }
+        .status-in_progress { background-color: #cce5ff; color: #004085; }
+        .status-resolved { background-color: #d4edda; color: #155724; }
+        .complaint-card { 
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 24px; 
+            padding: 24px; 
+            margin-bottom: 16px; 
+        }
+        .complaint-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .complaint-ref { font-weight: 700; color: var(--primary-blue); }
+        .complaint-footer { margin-top: 16px; font-size: 0.9rem; color: var(--text-secondary); }
+        .hidden { display: none !important; }
+        .message { 
+            position: fixed; 
+            top: 20px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            padding: 16px 24px; 
+            border-radius: 16px; 
+            font-weight: 500; 
+            z-index: 1000; 
+            opacity: 0; 
+            transition: opacity 0.5s ease; 
+            box-shadow: var(--shadow);
+        }
+        .message.show { opacity: 1; }
+        .message-success { background-color: var(--success-green); color: white; }
+        .message-error { background-color: var(--error-red); color: white; }
+        .dashboard-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+        .dashboard-column { background: var(--bg-secondary); padding: 20px; border-radius: 24px; border: 1px solid var(--border-color); }
+        .dashboard-column h3 { padding-bottom: 16px; border-bottom: 1px solid var(--border-color); margin-bottom: 16px; }
+        .dept-complaint-card { background: var(--bg-primary); padding: 16px; border-radius: 16px; margin-bottom: 12px; border: 1px solid var(--border-color); }
+        .card-actions button { padding: 8px 16px; font-size: 0.85rem; margin-right: 8px; border-radius: 20px; }
+        .modal-overlay { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.5); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 1000; 
+        }
+        .bg-animation { display: none; } /* Hide the dark theme animation */
+    </style>
+</head>
+<body>
+    <header class="header"><h1>CivicConnect</h1></header>
+
+    <main class="container">
+        <div id="messagesContainer"></div>
+
+        <div id="authView">
+            <div class="nav-pills">
+                <button class="nav-pill active" onclick="showSection('loginSection', this)">Sign In</button>
+                <button class="nav-pill" onclick="showSection('registerSection', this)">Register</button>
+            </div>
+            <section id="loginSection" class="capsule-card">
+                <h2 style="text-align: center; margin-bottom: 24px;">Welcome Back</h2>
+                <form id="loginForm">
+                    <div class="form-group"><label class="form-label">Email</label><input class="form-input" name="email" type="email" required></div>
+                    <div class="form-group"><label class="form-label">Password</label><input class="form-input" name="password" type="password" required></div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+                    <div style="text-align: center; margin-top: 16px;">
+                        <a href="#" onclick="showForgotPasswordModal(event)" style="color: var(--primary-blue); text-decoration: none;">Forgot Password?</a>
+                    </div>
+                </form>
+            </section>
+            <section id="registerSection" class="capsule-card hidden">
+                <h2 style="text-align: center; margin-bottom: 24px;">Create Account</h2>
+                <form id="registerForm">
+                    <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" name="full_name" required></div>
+                    <div class="form-group"><label class="form-label">Email</label><input class="form-input" name="email" type="email" required></div>
+                    <div class="form-group"><label class="form-label">Phone</label><input class="form-input" name="phone" type="tel"></div>
+                    <div class="form-group"><label class="form-label">Password</label><input class="form-input" name="password" type="password" required></div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+                </form>
+            </section>
+        </div>
+
+        <div id="dashboardView" class="hidden">
+            <div class="capsule-card" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h2 id="userName"></h2>
+                    <p id="userRole" style="color: var(--text-secondary);"></p>
+                </div>
+                <button class="btn btn-secondary" onclick="logout()">Sign Out</button>
+            </div>
+
+            <section id="citizenDashboardSection" class="hidden">
+                 <div class="capsule-card">
+                    <h3 style="margin-bottom: 24px;">File New Complaint</h3>
+                    <form id="complaintForm">
+                        <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" name="description" required></textarea></div>
+                        <div class="form-group"><label class="form-label">Department (Optional)</label><select class="form-select" name="department_id"><option value="">Let system decide</option></select></div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Photo & Location</label>
+                            <button type="button" class="btn btn-secondary" onclick="startCamera()">📸 Take Geo-Photo</button>
+                            
+                            <input type="hidden" name="latitude" id="latitudeInput" required>
+                            <input type="hidden" name="longitude" id="longitudeInput" required>
+                            
+                            <div id="photoPreviewContainer" style="margin-top: 15px;"></div>
+                            <p id="locationStatus" style="color: var(--text-secondary);"></p>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Complaint</button>
+                    </form>
+                </div>
+                <div class="capsule-card">
+                    <h3 style="margin-bottom: 24px;">My Complaints</h3>
+                    <div id="complaintsContainer"></div>
+                </div>
+            </section>
+
+            <section id="departmentDashboardSection" class="hidden">
+                <div class="dashboard-columns">
+                    <div class="dashboard-column">
+                        <h3 style="color: var(--warning-orange);">New</h3>
+                        <div id="newComplaintsCol"></div>
+                    </div>
+                    <div class="dashboard-column">
+                        <h3 style="color: var(--primary-blue);">In Progress</h3>
+                        <div id="inProgressComplaintsCol"></div>
+                    </div>
+                    <div class="dashboard-column">
+                        <h3 style="color: var(--success-green);">Resolved</h3>
+                        <div id="resolvedComplaintsCol"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="adminDashboardSection" class="hidden">
+                 <div class="capsule-card">
+                    <h3 style="margin-bottom: 16px;">All Complaints Master View</h3>
+                    <div id="adminComplaintsContainer"></div>
+                </div>
+            </section>
+        </div>
+
+        <div id="forgotPasswordModal" class="modal-overlay hidden">
+            <div class="capsule-card" style="max-width: 450px; width: 100%;">
+                <h3 style="text-align: center; margin-bottom: 24px;">Reset Password</h3>
+                <form id="forgotPasswordForm">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input class="form-input" name="email" type="email" placeholder="Enter your registered email" required>
+                    </div>
+                    <div style="display: flex; gap: 12px; justify-content: center;">
+                         <button type="submit" class="btn btn-primary">Send Reset Link</button>
+                         <button type="button" class="btn btn-secondary" onclick="hideForgotPasswordModal()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="cameraModal" class="modal-overlay hidden">
+            <div class="capsule-card" style="width: 90%; max-width: 640px;">
+                <h3 style="text-align: center; margin-bottom: 16px;">Live Capture</h3>
+                <video id="cameraFeed" playsinline autoplay style="width: 100%; border-radius: 16px;"></video>
+                <canvas id="photoCanvas" class="hidden"></canvas>
+                <div style="display: flex; gap: 12px; justify-content: center; margin-top: 20px;">
+                    <button id="captureBtn" class="btn btn-primary">Capture</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeCamera()">Cancel</button>
+                </div>
+            </div>
+        </div>
+        </main>
+
+    <script>
+        let currentUser = null;
+        const API_BASE = 'http://127.0.0.1:5000';
+        
+        const authView = document.getElementById('authView');
+        const dashboardView = document.getElementById('dashboardView');
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('registerForm').addEventListener('submit', handleRegister);
+            document.getElementById('complaintForm').addEventListener('submit', handleComplaint);
+            document.getElementById('forgotPasswordForm').addEventListener('submit', handleForgotPassword);
+        });
+
+        function showSection(sectionId, element) {
+            authView.querySelectorAll('.nav-pill').forEach(pill => pill.classList.remove('active'));
+            if(element) element.classList.add('active');
+            authView.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(sectionId).classList.remove('hidden');
+        }
+
+        function showForgotPasswordModal(event) {
+            event.preventDefault();
+            document.getElementById('forgotPasswordModal').classList.remove('hidden');
+        }
+
+        function hideForgotPasswordModal() {
+            document.getElementById('forgotPasswordModal').classList.add('hidden');
+        }
+
+        function renderDashboard() {
+            authView.classList.add('hidden');
+            dashboardView.classList.remove('hidden');
+            dashboardView.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            
+            document.getElementById('userName').textContent = `Welcome, ${currentUser.name}`;
+            document.getElementById('userRole').textContent = `${currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1)} Dashboard`;
+
+            if (currentUser.role === 'citizen') {
+                document.getElementById('citizenDashboardSection').classList.remove('hidden');
+                loadDepartments();
+                loadCitizenComplaints();
+            } else if (currentUser.role === 'department') {
+                document.getElementById('departmentDashboardSection').classList.remove('hidden');
+                loadDepartmentComplaints();
+            } else if (currentUser.role === 'admin') {
+                document.getElementById('adminDashboardSection').classList.remove('hidden');
+                loadAdminComplaints();
+            }
+        }
+
+        async function apiCall(endpoint, options = {}) {
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, options);
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: 'Request failed with status ' + response.status }));
+                    throw new Error(errorData.error);
+                }
+                if (response.status === 204 || response.headers.get("content-length") === "0") {
+                    return null;
+                }
+                return await response.json();
+            } catch (error) {
+                showMessage(error.message, 'error');
+                throw error;
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            try {
+                const data = await apiCall('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+                });
+                currentUser = data.user;
+                renderDashboard();
+            } catch (error) { console.error('Login failed:', error); }
+        }
+        
+        async function handleRegister(e) {
+            e.preventDefault();
+            try {
+                await apiCall('/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+                });
+                showMessage('Registration successful! Please sign in.', 'success');
+                showSection('loginSection', document.querySelector('button[onclick*="loginSection"]'));
+                e.target.reset();
+            } catch (error) { console.error('Registration failed:', error); }
+        }
+
+        async function handleForgotPassword(e) {
+            e.preventDefault();
+            const form = e.target;
+            try {
+                const data = await apiCall('/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.fromEntries(new FormData(form)))
+                });
+                showMessage(`Success! Temporary password is: ${data.temp_password}`, 'success');
+                hideForgotPasswordModal();
+                form.reset();
+            } catch (error) {
+                console.error('Forgot password failed:', error);
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            dashboardView.classList.add('hidden');
+            authView.classList.remove('hidden');
+            showSection('loginSection', document.querySelector('button[onclick*="loginSection"]'));
+        }
+        
+        // ===================================================
+        // START: LIVE GEO-PHOTO CAPTURE LOGIC
+        // ===================================================
+
+        let capturedImageBlob = null;
+        let cameraStream = null;
+
+        const cameraModal = document.getElementById('cameraModal');
+        const cameraFeed = document.getElementById('cameraFeed');
+        const captureBtn = document.getElementById('captureBtn');
+        const photoCanvas = document.getElementById('photoCanvas');
+        const latInput = document.getElementById('latitudeInput');
+        const lonInput = document.getElementById('longitudeInput');
+        const statusMsg = document.getElementById('locationStatus');
+        const photoPreviewContainer = document.getElementById('photoPreviewContainer');
+
+        async function startCamera() {
+            capturedImageBlob = null;
+            latInput.value = '';
+            lonInput.value = '';
+            photoPreviewContainer.innerHTML = '';
+            statusMsg.textContent = '';
+            
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showMessage("Camera not supported on this browser.", "error");
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' }
+                });
+                cameraModal.classList.remove('hidden');
+                cameraFeed.srcObject = cameraStream;
+            } catch (err) {
+                console.error("Error accessing camera:", err);
+                showMessage("Could not access camera. Please grant permission.", "error");
+            }
+        }
+
+        captureBtn.onclick = () => {
+            statusMsg.textContent = 'Capturing location...';
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const latitude = position.coords.latitude;
+                    const longitude = position.coords.longitude;
+                    
+                    latInput.value = latitude;
+                    lonInput.value = longitude;
+                    
+                    photoCanvas.width = cameraFeed.videoWidth;
+                    photoCanvas.height = cameraFeed.videoHeight;
+                    const context = photoCanvas.getContext('2d');
+                    context.drawImage(cameraFeed, 0, 0, photoCanvas.width, photoCanvas.height);
+                    
+                    photoCanvas.toBlob(blob => {
+                        capturedImageBlob = blob;
+                        
+                        const previewUrl = URL.createObjectURL(blob);
+                        photoPreviewContainer.innerHTML = `<img src="${previewUrl}" style="max-width: 200px; border-radius: 12px;" alt="Captured Photo">`;
+                        
+                        statusMsg.textContent = `✅ Photo & Location Captured!`;
+                        closeCamera();
+                        
+                    }, 'image/jpeg', 0.9);
+                    
+                },
+                (err) => {
+                    console.error("Error getting location:", err);
+                    statusMsg.textContent = '❌ Location permission denied. Cannot file complaint.';
+                    closeCamera();
+                },
+                { enableHighAccuracy: true }
+            );
+        };
+
+        function closeCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+            }
+            cameraModal.classList.add('hidden');
+        }
+
+        async function handleComplaint(e) {
+            e.preventDefault();
+            
+            if (!capturedImageBlob || !latInput.value) {
+                showMessage('Please use the "Take Geo-Photo" button first.', 'error');
+                return;
+            }
+
+            const formData = new FormData(e.target);
+            formData.append('citizen_id', currentUser.id);
+            formData.delete('image');
+            formData.append('image', capturedImageBlob, 'capture.jpg');
+            
+            try {
+                await apiCall('/complaints', { method: 'POST', body: formData });
+                showMessage('Complaint filed successfully!', 'success');
+                e.target.reset();
+                
+                capturedImageBlob = null;
+                photoPreviewContainer.innerHTML = '';
+                statusMsg.textContent = '';
+
+                loadCitizenComplaints();
+            } catch (error) {
+                console.error('Complaint submission failed:', error);
+            }
+        }
+        
+        // ===================================================
+        // END: LIVE GEO-PHOTO CAPTURE LOGIC
+        // ===================================================
+
+        async function loadCitizenComplaints() {
+            const complaints = await apiCall(`/complaints/${currentUser.id}`);
+            const container = document.getElementById('complaintsContainer');
+            if (complaints.length > 0) {
+                container.innerHTML = complaints.map(c => `
+                    <div class="complaint-card">
+                        <div class="complaint-header">
+                            <span class="complaint-ref">${c.complaint_ref}</span>
+                            <span class="status-pill status-${(c.status || '').replace('_', '')}">${c.status}</span>
+                        </div>
+                        <p>${c.description}</p>
+                        <div class="complaint-footer">Dept: ${c.department_name || 'N/A'} | Priority: ${c.priority}</div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = '<p style="color: var(--text-secondary);">No complaints filed yet.</p>';
+            }
+        }
+
+        async function loadDepartments() {
+            const depts = await apiCall('/departments');
+            const select = document.querySelector('select[name="department_id"]');
+            select.innerHTML = '<option value="">Let system decide</option>' + depts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+        }
+
+        async function loadDepartmentComplaints() {
+            const complaints = await apiCall(`/department/complaints/${currentUser.department_id}`);
+            const cols = { new: '', in_progress: '', resolved: '' };
+            complaints.forEach(c => {
+                // ✅ MODIFIED to show image and location
+                const imageHTML = c.image_path ?
+                    `<img src="/uploads/${c.image_path}" alt="Complaint Image" style="max-width: 100%; border-radius: 12px; margin-top: 10px;">` : '';
+                
+                const locationLink = (c.latitude && c.longitude) ?
+                    `<a href="https://maps.google.com/?q=${c.latitude},${c.longitude}" target="_blank" style="font-size: 0.9rem; color: var(--primary-blue); text-decoration: none; margin-top: 8px; display: inline-block;">View Location</a>` : '';
+
+                const cardHTML = `
+                    <div class="dept-complaint-card">
+                        <strong>${c.complaint_ref} (Priority: ${c.priority})</strong>
+                        <small style="display: block; color: var(--text-secondary); margin: 4px 0;">By: ${c.citizen_name}</small>
+                        <p style="font-size: 0.95rem; margin: 8px 0;">${c.description}</p>
+                        ${imageHTML}
+                        <div>${locationLink}</div>
+                        <div class="card-actions" style="margin-top: 10px;">
+                            ${c.status === 'new' ? `<button class="btn btn-primary" onclick="updateStatus(${c.id}, 'in_progress')">Start</button>` : ''}
+                            ${c.status === 'in_progress' ? `<button class="btn" style="background:var(--success-green); color:white;" onclick="updateStatus(${c.id}, 'resolved')">Resolve</button>` : ''}
+                        </div>
+                    </div>`;
+                if (cols[c.status] !== undefined) {
+                    cols[c.status] += cardHTML;
+                }
+            });
+            document.getElementById('newComplaintsCol').innerHTML = cols.new || '<p style="color:var(--text-secondary); font-size:0.9rem;">No new complaints.</p>';
+            document.getElementById('inProgressComplaintsCol').innerHTML = cols.in_progress || '<p style="color:var(--text-secondary); font-size:0.9rem;">No complaints in progress.</p>';
+            document.getElementById('resolvedComplaintsCol').innerHTML = cols.resolved || '<p style="color:var(--text-secondary); font-size:0.9rem;">No resolved complaints.</p>';
+        }
+
+        async function updateStatus(complaintId, newStatus) {
+            try {
+                await apiCall(`/complaints/${complaintId}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ new_status: newStatus, user_id: currentUser.id })
+                });
+                showMessage('Status updated successfully!', 'success');
+                loadDepartmentComplaints();
+            } catch (error) { console.error('Status update failed:', error); }
+        }
+
+        async function loadAdminComplaints() {
+            const complaints = await apiCall('/admin/complaints');
+            // ✅ MODIFIED to show image and location
+            document.getElementById('adminComplaintsContainer').innerHTML = complaints.map(c => {
+                const imageHTML = c.image_path ?
+                    `<img src="/uploads/${c.image_path}" alt="Complaint Image" style="max-width: 100%; border-radius: 12px; margin-top: 10px;">` : '';
+                
+                const locationLink = (c.latitude && c.longitude) ?
+                    `<a href="https://maps.google.com/?q=${c.latitude},${c.longitude}" target="_blank" style="font-size: 0.9rem; color: var(--primary-blue); text-decoration: none;">View Location</a>` : '';
+
+                return `
+                    <div class="complaint-card">
+                        <div class="complaint-header">
+                            <span class="complaint-ref">${c.complaint_ref}</span>
+                            <span class="status-pill status-${c.status.replace('_', '')}">${c.status}</span>
+                        </div>
+                        <p>${c.description}</p>
+                        ${imageHTML}
+                        <div class="complaint-footer">
+                            <strong>Dept: ${c.department_name || 'N/A'}</strong> | By: ${c.citizen_name} | ${locationLink}
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p style="color: var(--text-secondary);">No complaints in the system.</p>';
+        }
+        
+        function showMessage(message, type = 'success') {
+            const container = document.getElementById('messagesContainer');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message message-${type}`;
+            msgDiv.textContent = message;
+            container.appendChild(msgDiv);
+            msgDiv.classList.add('show');
+            setTimeout(() => { 
+                msgDiv.classList.remove('show');
+                setTimeout(() => msgDiv.remove(), 500);
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
